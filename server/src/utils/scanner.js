@@ -48,13 +48,24 @@ const containsPath = (parentPath, childPath) => {
  * Check if a directory is accessible (async).
  * The path is resolved to an absolute form before any filesystem call so that
  * relative-segment tricks cannot escape the intended boundary (CWE-22).
+ * If `rootPath` is provided, both paths are canonicalized with realpath and
+ * the candidate must remain within that root (symlink-safe boundary check).
  * @param {string} dirPath
+ * @param {string} [rootPath]
  * @returns {Promise<{ accessible: boolean, error?: string }>}
  */
-const checkAccessAsync = async (dirPath) => {
-  // Resolve to absolute path first — closes the CWE-22 taint sink.
+const checkAccessAsync = async (dirPath, rootPath) => {
   const resolvedPath = path.resolve(dirPath);
   try {
+    if (rootPath) {
+      const resolvedRoot = path.resolve(rootPath);
+      const canonicalRoot = await fsPromises.realpath(resolvedRoot);
+      const canonicalPath = await fsPromises.realpath(resolvedPath);
+      if (!(canonicalPath === canonicalRoot || canonicalPath.startsWith(canonicalRoot + path.sep))) {
+        return { accessible: false, error: 'Path is outside allowed scan root' };
+      }
+    }
+
     await fsPromises.access(resolvedPath, fs.constants.R_OK);
     const stat = await fsPromises.stat(resolvedPath);
     if (!stat.isDirectory()) {

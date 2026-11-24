@@ -24,7 +24,7 @@ const scan = async (req, res) => {
   }
 
   const rootPath = resolvedPath;
-  const access = await checkAccessAsync(rootPath);
+  const access = await checkAccessAsync(rootPath, scanRoot);
   if (!access.accessible) {
     return res.status(404).json({ error: access.error, path: rootPath });
   }
