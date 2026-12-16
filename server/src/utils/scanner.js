@@ -59,6 +59,9 @@ const checkAccessAsync = async (dirPath, rootPath) => {
   try {
     if (rootPath) {
       const resolvedRoot = path.resolve(rootPath);
+      if (!(resolvedPath === resolvedRoot || resolvedPath.startsWith(resolvedRoot + path.sep))) {
+        return { accessible: false, error: 'Path is outside allowed scan root' };
+      }
       const canonicalRoot = await fsPromises.realpath(resolvedRoot);
       const canonicalPath = await fsPromises.realpath(resolvedPath);
       if (!(canonicalPath === canonicalRoot || canonicalPath.startsWith(canonicalRoot + path.sep))) {
