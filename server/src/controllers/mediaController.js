@@ -217,15 +217,16 @@ const getMediaList = async (req, res) => {
     // Allowlist-validate ORDER BY identifiers — SQLite does not support
     // parameterized column names, so we guard against injection explicitly.
     const validFields = ['name', 'size', 'modified_at'];
-    const validOrders = ['asc', 'desc'];
 
     let dbSortField = 'modified_at';
     if (sortField === 'date') dbSortField = 'modified_at';
     else if (validFields.includes(sortField)) dbSortField = sortField;
 
-    const dbSortOrder = validOrders.includes(sortOrder.toLowerCase())
-      ? sortOrder.toUpperCase()
-      : 'DESC';
+    // Map user input to fixed SQL constants to avoid interpolating any
+    // user-derived string directly into the query text.
+    const normalizedSortOrder =
+      typeof sortOrder === 'string' ? sortOrder.toLowerCase() : '';
+    const dbSortOrder = normalizedSortOrder === 'asc' ? 'ASC' : 'DESC';
 
     // Run the COUNT query against the base WHERE clause (no ORDER BY needed for counting).
     const countQuery = baseQuery.replace('SELECT *', 'SELECT COUNT(*) as count');
